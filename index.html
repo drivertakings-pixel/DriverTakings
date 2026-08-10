@@ -74,12 +74,13 @@ footer{padding:34px 0;color:#7f8a98;text-align:center;font-size:.76rem}
 .explain{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}
 .explain .card strong{display:block;margin-bottom:6px}
 .plans{padding:28px 0}
-.plan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.plan-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .plan{position:relative}
 .plan.featured{border:2px solid var(--gold)}
 .plan .price{font-size:1.8rem;font-weight:950;margin:10px 0}
 .plan ul{padding-left:19px;color:#cbd5e1;line-height:1.7}
 .note{font-size:.76rem;color:#9ca3af}
+@media(max-width:1100px){.plan-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:900px){.hero{grid-template-columns:1fr}.explain,.plan-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.demo-grid{grid-template-columns:1fr}h1{font-size:2.65rem}}
 </style>
@@ -96,7 +97,8 @@ footer{padding:34px 0;color:#7f8a98;text-align:center;font-size:.76rem}
   "offers": [
     {"@type":"Offer","name":"Free","price":"0","priceCurrency":"GBP"},
     {"@type":"Offer","name":"Business","price":"3.99","priceCurrency":"GBP"},
-    {"@type":"Offer","name":"MTD","price":"5.99","priceCurrency":"GBP"}
+    {"@type":"Offer","name":"Self Assessment","price":"5.99","priceCurrency":"GBP"},
+    {"@type":"Offer","name":"MTD","price":"7.49","priceCurrency":"GBP"}
   ],
   "publisher": {"@type":"Organization","name":"DriverTakings","url":"https://drivertakings.co.uk/"}
 }
@@ -157,7 +159,7 @@ footer{padding:34px 0;color:#7f8a98;text-align:center;font-size:.76rem}
 
 <section class="plans">
   <div class="eyebrow">Grow only when you need to</div>
-  <h2>One DriverTakings record. Three levels of help.</h2>
+  <h2>One DriverTakings record. Four levels of help.</h2>
   <div class="plan-grid">
     <div class="card plan">
       <h3>DriverTakings Free</h3><div class="price">£0</div>
@@ -165,22 +167,29 @@ footer{padding:34px 0;color:#7f8a98;text-align:center;font-size:.76rem}
       <ul><li>Daily takings and costs</li><li>Rolling 60-day cloud history</li><li>CSV export</li></ul>
       <a class="btn primary" href="/login/?mode=join">Join free</a>
     </div>
-    <div class="card plan featured">
+    <div class="card plan">
       <div class="eyebrow">Available to members</div><h3>DriverTakings Business</h3><div class="price">£3.99 <span class="note">/ month</span></div>
       <p><strong>How is my business performing?</strong></p>
       <ul><li>Full history</li><li>Week, month and tax-year reporting</li><li>Trends, reminders and deeper business tools</li></ul>
       <a class="btn secondary" href="/login/">Log in to upgrade</a>
     </div>
+    <div class="card plan featured">
+      <div class="eyebrow">Available to members</div><h3>DriverTakings Self Assessment</h3><div class="price">£5.99 <span class="note">/ month</span></div>
+      <p><strong>Get my Self Assessment figures ready.</strong></p>
+      <ul><li>Everything in Business</li><li>Turnover and expenses sorted into the right boxes</li><li>Ready to file yourself, or hand to an accountant</li></ul>
+      <a class="btn primary" href="/login/">Log in to upgrade</a>
+    </div>
     <div class="card plan">
-      <div class="eyebrow">MTD pathway in development</div><h3>DriverTakings MTD</h3><div class="price">£5.99 <span class="note">/ month</span></div>
-      <p><strong>Help me keep HMRC-ready records.</strong></p>
-      <ul><li>Builds on the same records</li><li>Tax-aware expense structure</li><li>Planned MTD/HMRC functionality</li></ul>
-      <a class="btn secondary" href="/login/?mode=join">Start with Free</a>
+      <div class="eyebrow">Coming soon</div><h3>DriverTakings MTD</h3><div class="price">£7.49 <span class="note">/ month</span></div>
+      <p><strong>Same figures, sent to HMRC for you.</strong></p>
+      <ul><li>Everything in Self Assessment</li><li>Connect HMRC once</li><li>Send your quarterly figures with one click</li></ul>
+      <p class="note" style="margin:8px 0 0">Waiting on HMRC production approval. Only mandatory once your gross takings (before costs) clear £50k, dropping to £30k from 2027 — plenty of drivers won't hit that.</p>
+      <a class="btn primary" href="/login/">Start with Self Assessment</a>
     </div>
   </div>
 </section>
 </main>
-<footer>DriverTakings · Built for drivers, not accountants · Not tax advice · <a href="/install/">Get the app</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
+<footer>DriverTakings · Built for drivers, not accountants · Not tax advice · <a href="/install/">Get the app</a> · <a href="/blog/">Blog</a> · <a href="/faq/">FAQ</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
 </div>
 <script>
 const money=n=>'£'+(Number(n)||0).toFixed(2);

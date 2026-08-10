@@ -7,3 +7,17 @@
 # Every Monday 07:00 UTC (08:00 BST) -- see netlify/functions/weekly-recap-email.js
 [functions."weekly-recap-email"]
   schedule = "0 7 * * 1"
+
+# Blog: /blog/index.html (a real static file) always wins over this
+# redirect by Netlify's default precedence, so only paths with no
+# matching file -- i.e. individual post slugs -- fall through to the
+# function. See netlify/functions/blog-post-page.js.
+[[redirects]]
+  from = "/blog/rss.xml"
+  to = "/.netlify/functions/blog-rss"
+  status = 200
+
+[[redirects]]
+  from = "/blog/*"
+  to = "/.netlify/functions/blog-post-page?slug=:splat"
+  status = 200

@@ -79,7 +79,7 @@ async function updateMembership(userId, patch) {
 
 function tierFromObject(obj) {
   const meta = obj?.metadata || {};
-  if (meta.drivertakings_plan === 'business' || meta.drivertakings_plan === 'mtd') {
+  if (['business', 'self_assessment', 'mtd'].includes(meta.drivertakings_plan)) {
     return meta.drivertakings_plan;
   }
 
@@ -89,6 +89,7 @@ function tierFromObject(obj) {
     null;
 
   if (priceId && priceId === process.env.STRIPE_PRICE_BUSINESS) return 'business';
+  if (priceId && priceId === process.env.STRIPE_PRICE_SELF_ASSESSMENT) return 'self_assessment';
   if (priceId && priceId === process.env.STRIPE_PRICE_MTD) return 'mtd';
   return null;
 }
@@ -117,7 +118,7 @@ exports.handler = async (event) => {
     if (stripeEvent.type === 'checkout.session.completed') {
       const userId = obj?.metadata?.drivertakings_user_id || obj?.client_reference_id;
       const tier = obj?.metadata?.drivertakings_plan;
-      if (userId && ['business', 'mtd'].includes(tier)) {
+      if (userId && ['business', 'self_assessment', 'mtd'].includes(tier)) {
         await updateMembership(userId, {
           tier,
           status: 'active',

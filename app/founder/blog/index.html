@@ -1,0 +1,134 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07090d"><title>Blog admin — DriverTakings</title><link rel="stylesheet" href="/assets/app.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><div class="app"><main class="content" style="margin:0 auto;max-width:960px;padding:32px 20px"><div class="topline"><div><div class="eyebrow">DriverTakings</div></div><a href="/app/founder/" class="muted">← Founder metrics</a></div>
+<header><h1>Blog admin</h1><p class="lead">Not linked from any nav — bookmark this page. The usual flow: a monthly/quarterly conversation gets turned into a draft here, you read it back, tweak anything, publish, then email it to the list separately.</p></header>
+
+<section class="card">
+  <div class="eyebrow">Posts</div>
+  <h2>All posts</h2>
+  <div id="list"><p class="muted">Loading…</p></div>
+  <div class="actions" style="margin-top:14px"><button id="newBtn" class="btn secondary">+ New post</button></div>
+</section>
+
+<section class="card" style="margin-top:16px">
+  <div class="eyebrow" id="formTitle">New post</div>
+  <form id="postForm">
+    <div class="form-grid">
+      <label>Title<input id="title" required></label>
+      <label>Slug (in the URL)<input id="slug" required></label>
+    </div>
+    <label style="margin-top:12px">Excerpt (shown in the list and email preview)<input id="excerpt"></label>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:12px;align-items:start">
+      <label>Body — markdown: <span class="muted" style="font-weight:400">**bold**, *italic*, [link](url), # / ## headings, - lists</span>
+        <textarea id="body" rows="16" style="width:100%;background:#fff;color:#111827;border:1px solid #cbd5e1;border-radius:10px;padding:11px 12px;font-family:ui-monospace,monospace;font-size:.88rem" required></textarea>
+      </label>
+      <label>Preview
+        <div id="preview" class="card" style="min-height:340px;overflow:auto"></div>
+      </label>
+    </div>
+    <label style="display:flex;align-items:center;gap:9px;font-weight:600;margin-top:14px;flex-direction:row"><input id="published" type="checkbox" style="width:auto;min-height:auto"><span>Published (visible on /blog/ once checked)</span></label>
+    <div class="actions" style="margin-top:14px">
+      <button type="submit" class="btn primary">Save</button>
+      <span id="sendWrap" style="display:none"><button type="button" id="sendBtn" class="btn secondary" style="margin-left:8px">Send as newsletter</button></span>
+    </div>
+    <p id="saveMsg" class="muted"></p>
+    <p id="sendMsg" class="muted"></p>
+  </form>
+</section>
+<div class="bottom-space"></div></main></div>
+<script src="/assets/app.js"></script>
+<script>
+(async()=>{try{
+  await DTApp.load();
+  let posts=[], editingId=null;
+
+  function escapeHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function mdInline(s){let out=escapeHtml(s);out=out.replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2">$1</a>');out=out.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');out=out.replace(/\*([^*]+)\*/g,'<em>$1</em>');return out}
+  function mdLite(md){const blocks=String(md||'').replace(/\r\n/g,'\n').split(/\n{2,}/);return blocks.map(block=>{const lines=block.split('\n').map(l=>l.trim()).filter(Boolean);if(!lines.length)return '';if(lines[0].startsWith('## '))return '<h3>'+mdInline(lines[0].slice(3))+'</h3>';if(lines[0].startsWith('# '))return '<h2>'+mdInline(lines[0].slice(2))+'</h2>';if(lines.every(l=>l.startsWith('- ')))return '<ul>'+lines.map(l=>'<li>'+mdInline(l.slice(2))+'</li>').join('')+'</ul>';return '<p>'+lines.map(mdInline).join('<br>')+'</p>'}).join('\n')}
+  function slugify(s){return String(s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)}
+  function updatePreview(){$('preview').innerHTML=mdLite($('body').value)||'<p class="muted">Nothing to preview yet.</p>'}
+
+  async function loadPosts(){
+    const {data:{session}}=await sb.auth.getSession();
+    const r=await fetch('/.netlify/functions/blog-admin-list',{headers:{Authorization:'Bearer '+session.access_token}});
+    const data=await r.json();
+    if(!r.ok){$('list').innerHTML='<p class="muted" style="color:#e2543a">'+(data.error||'Could not load posts.')+'</p>';return}
+    posts=data.posts||[];
+    renderList();
+  }
+
+  function renderList(){
+    $('list').innerHTML = posts.length ? posts.map(p=>'<div class="record"><div><b>'+escapeHtml(p.title)+'</b><div class="muted">'+(p.published?'Published '+new Date(p.published_at).toLocaleDateString('en-GB'):'Draft')+' · updated '+new Date(p.updated_at).toLocaleDateString('en-GB')+'</div></div><div class="record-actions"><button data-edit="'+p.id+'" class="btn secondary">Edit</button><button data-del="'+p.id+'" class="btn danger">Delete</button></div></div>').join('') : '<p class="muted">No posts yet.</p>';
+    $('list').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editPost(b.getAttribute('data-edit')));
+    $('list').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>deletePost(b.getAttribute('data-del')));
+  }
+
+  function editPost(id){
+    const p=posts.find(x=>String(x.id)===String(id));
+    if(!p)return;
+    editingId=p.id;
+    $('title').value=p.title;$('slug').value=p.slug;$('slug').dataset.touched='1';$('excerpt').value=p.excerpt||'';$('body').value=p.body_markdown;$('published').checked=p.published;
+    $('formTitle').textContent='Edit post';
+    $('sendWrap').style.display=p.published?'':'none';
+    $('sendWrap').dataset.id=p.id;
+    $('saveMsg').textContent='';$('sendMsg').textContent='';
+    updatePreview();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function newPost(){
+    editingId=null;
+    $('title').value='';$('slug').value='';$('slug').dataset.touched='';$('excerpt').value='';$('body').value='';$('published').checked=false;
+    $('formTitle').textContent='New post';
+    $('sendWrap').style.display='none';
+    $('saveMsg').textContent='';$('sendMsg').textContent='';
+    updatePreview();
+  }
+
+  async function deletePost(id){
+    if(!confirm('Delete this post permanently? This cannot be undone.'))return;
+    const {data:{session}}=await sb.auth.getSession();
+    const r=await fetch('/.netlify/functions/blog-admin-delete',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id})});
+    const data=await r.json();
+    if(!r.ok){alert(data.error||'Could not delete.');return}
+    if(String(editingId)===String(id))newPost();
+    await loadPosts();
+  }
+
+  $('title').addEventListener('input',()=>{if(!$('slug').dataset.touched)$('slug').value=slugify($('title').value)});
+  $('slug').addEventListener('input',()=>{$('slug').dataset.touched='1'});
+  $('body').addEventListener('input',updatePreview);
+  $('newBtn').onclick=newPost;
+
+  $('postForm').onsubmit=async e=>{
+    e.preventDefault();
+    const btn=e.target.querySelector('button[type=submit]');
+    btn.disabled=true;
+    try{
+      const {data:{session}}=await sb.auth.getSession();
+      const payload={id:editingId,title:$('title').value.trim(),slug:$('slug').value.trim(),excerpt:$('excerpt').value.trim(),body_markdown:$('body').value,published:$('published').checked};
+      const r=await fetch('/.netlify/functions/blog-admin-save',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify(payload)});
+      const data=await r.json();
+      if(!r.ok)throw new Error(data.error||'Could not save.');
+      $('saveMsg').textContent='Saved.';
+      editingId=data.post.id;
+      await loadPosts();
+      editPost(editingId);
+    }catch(err){$('saveMsg').textContent=err.message}finally{btn.disabled=false}
+  };
+
+  $('sendBtn').onclick=async()=>{
+    if(!confirm('Email this post to everyone opted in to DriverTakings updates?'))return;
+    const btn=$('sendBtn');btn.disabled=true;btn.textContent='Sending…';
+    try{
+      const {data:{session}}=await sb.auth.getSession();
+      const r=await fetch('/.netlify/functions/blog-send-newsletter',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({postId:$('sendWrap').dataset.id})});
+      const data=await r.json();
+      if(!r.ok)throw new Error(data.error||'Could not send.');
+      $('sendMsg').textContent='Sent to '+data.sent+' of '+data.recipients+' subscribers.';
+    }catch(err){$('sendMsg').textContent=err.message}finally{btn.disabled=false;btn.textContent='Send as newsletter'}
+  };
+
+  newPost();
+  await loadPosts();
+}catch(e){console.error(e);document.querySelector('main').innerHTML='<h2>We could not open this area.</h2><p class=muted>'+e.message+'</p>';}})();
+</script>
+</body></html>

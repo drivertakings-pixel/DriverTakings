@@ -32,7 +32,7 @@ exports.handler=async(event)=>{
     if(checkout.client_reference_id!==user.id) return {statusCode:403,body:JSON.stringify({error:'This checkout does not belong to your account.'})};
     if(checkout.status!=='complete') return {statusCode:409,body:JSON.stringify({error:'Stripe Checkout is not complete yet.'})};
     const tier=checkout.metadata?.drivertakings_plan;
-    if(!['business','mtd'].includes(tier)) throw new Error('Stripe Checkout did not contain a DriverTakings plan.');
+    if(!['business','self_assessment','mtd'].includes(tier)) throw new Error('Stripe Checkout did not contain a DriverTakings plan.');
     await setMembership(user.id,tier,'active');
     return {statusCode:200,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify({tier})};
   }catch(err){console.error(err);return {statusCode:500,headers:{'Content-Type':'application/json'},body:JSON.stringify({error:err.message||'Checkout could not be confirmed.'})};}
