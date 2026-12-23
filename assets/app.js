@@ -34,3 +34,4 @@ async function writeTakingsImport(rows){const r=await sb.from('daily_takings').u
 async function writeExpensesImport(rows){const r=await sb.from('expenses').insert(rows);if(r.error)throw r.error}
 window.DTApp={load,periods,taxBreakdown,parseHours,minutesEntry,startCheckout,confirmCheckout,manageSubscription,downloadCSV,expenseMap,money,today,setActive,sb,DT,CSV_SYNONYMS,csvParse,csvReadFile,csvCleanAmount,csvParseDate,csvGuessColumn,buildTakingsImport,buildCostsImport,applyCashSplit,writeTakingsImport,writeExpensesImport};
 document.addEventListener('click',async e=>{if(e.target.closest('[data-logout]')){await sb.auth.signOut();location.replace('/')}});document.addEventListener('change',e=>{if(e.target.id==='mobileNav')location.href=e.target.value});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js').catch(()=>{});
