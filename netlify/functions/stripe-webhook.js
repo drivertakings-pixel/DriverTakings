@@ -118,7 +118,7 @@ exports.handler = async (event) => {
     if (stripeEvent.type === 'checkout.session.completed') {
       const userId = obj?.metadata?.drivertakings_user_id || obj?.client_reference_id;
       const tier = obj?.metadata?.drivertakings_plan;
-      if (userId && ['business', 'self_assessment', 'mtd'].includes(tier)) {
+      if (['paid','no_payment_required'].includes(obj.payment_status) && userId && ['business', 'self_assessment', 'mtd'].includes(tier)) {
         await updateMembership(userId, {
           tier,
           status: 'active',

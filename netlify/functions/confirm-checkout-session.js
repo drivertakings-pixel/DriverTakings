@@ -26,13 +26,19 @@ exports.handler=async(event)=>{
     const {session_id}=JSON.parse(event.body||'{}');
     if(!session_id||!session_id.startsWith('cs_')) return {statusCode:400,body:JSON.stringify({error:'Missing checkout session.'})};
     const secret=process.env.STRIPE_SECRET_KEY;
-    const r=await fetch('https://api.stripe.com/v1/checkout/sessions/'+encodeURIComponent(session_id),{headers:{Authorization:'Bearer '+secret}});
+    const r=await fetch('https://api.stripe.com/v1/checkout/sessions/'+encodeURIComponent(session_id)+'?expand[]=subscription',{headers:{Authorization:'Bearer '+secret}});
     const checkout=await r.json();
     if(!r.ok) throw new Error(checkout?.error?.message||'Could not verify Stripe Checkout.');
     if(checkout.client_reference_id!==user.id) return {statusCode:403,body:JSON.stringify({error:'This checkout does not belong to your account.'})};
     if(checkout.status!=='complete') return {statusCode:409,body:JSON.stringify({error:'Stripe Checkout is not complete yet.'})};
     const tier=checkout.metadata?.drivertakings_plan;
     if(!['business','self_assessment','mtd'].includes(tier)) throw new Error('Stripe Checkout did not contain a DriverTakings plan.');
+    // Completed sessions remain readable after cancellation.
+    const subscription=checkout.subscription;
+    if(!['active','trialing'].includes(subscription?.status) ||
+       subscription.metadata?.drivertakings_plan!==tier ||
+       subscription.metadata?.drivertakings_user_id!==user.id)
+      return {statusCode:409,body:JSON.stringify({error:'Subscription is not active.'})};
     await setMembership(user.id,tier,'active');
     return {statusCode:200,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify({tier})};
   }catch(err){console.error(err);return {statusCode:500,headers:{'Content-Type':'application/json'},body:JSON.stringify({error:err.message||'Checkout could not be confirmed.'})};}
