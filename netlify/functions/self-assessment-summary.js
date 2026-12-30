@@ -1,36 +1,96 @@
-// Read-only Self Assessment figures for the current tax year -- turnover
-// and expenses grouped into HMRC's Self Employment boxes, using the exact
-// same aggregation the MTD review screen uses (hmrc-submission-preview.js),
-// just for the full tax year instead of the current obligation period, and
-// with no hmrc_connections/businessId lookup -- that's an MTD-only concern.
-// This prepares the figures; it never talks to HMRC and has no submit step.
-
-const {computeCumulativeTotals, taxStart, today} = require('./lib/hmrc-cumulative-totals');
-
 const SUPABASE_URL = 'https://srmcrwqvqsrjpkrymkth.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__RUy-86OViF_dqqEACwcBw_U8IgWk77';
-
+const rules = require('../../assets/tax-rules');
+const { calculate, validate, InputError } = require('./lib/assessment');
+const { csv, pdf } = require('./lib/assessment-export');
+const headers = { 'Cache-Control': 'private, no-store', 'Content-Type': 'application/json' };
+function response(statusCode, data) {
+  return { statusCode, headers, body: JSON.stringify(data) };
+}
+async function read(path) {
+  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!service) throw new Error();
+  const result = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+    headers: { apikey: service, Authorization: 'Bearer ' + service },
+  });
+  if (!result.ok) throw new Error();
+  return result.json();
+}
+async function ledger(id, table, date, fields, period) {
+  const rows = [];
+  // A driver can have more expenses than PostgREST's response cap.
+  while (true) {
+    const page = await read(
+      table +
+        '?user_id=eq.' +
+        id +
+        '&' +
+        date +
+        '=gte.' +
+        period.start +
+        '&' +
+        date +
+        '=lte.' +
+        period.end +
+        '&select=' +
+        date +
+        ',' +
+        fields +
+        '&order=' +
+        date +
+        ',id&limit=500&offset=' +
+        rows.length,
+    );
+    if (!page.length) return rows;
+    rows.push(...page);
+  }
+}
 exports.handler = async (event) => {
-  if (event.httpMethod !== 'POST') return {statusCode: 405, body: JSON.stringify({error: 'Method not allowed'})};
+  if (event.httpMethod !== 'POST') return response(405, { error: 'POST required.' });
   try {
-    const auth = event.headers.authorization || event.headers.Authorization || '';
-    if (!auth.startsWith('Bearer ')) return {statusCode: 401, body: JSON.stringify({error: 'Please log in.'})};
-    const token = auth.slice(7);
-    const u = await fetch(SUPABASE_URL + '/auth/v1/user', {headers: {apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token}});
-    if (!u.ok) return {statusCode: 401, body: JSON.stringify({error: 'Your login session could not be verified.'})};
-    const user = await u.json();
-
-    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return {statusCode: 500, body: JSON.stringify({error: 'SUPABASE_SERVICE_ROLE_KEY is not configured.'})};
-
-    const todayStr = today();
-    const periodStart = taxStart(todayStr);
-    const periodEnd = todayStr;
-
-    const totals = await computeCumulativeTotals(user.id, periodStart, periodEnd);
-
-    return {statusCode: 200, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}, body: JSON.stringify(totals)};
-  } catch (err) {
-    console.error('self-assessment-summary error:', err);
-    return {statusCode: 500, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({error: err.message || 'Could not compute your Self Assessment figures.'})};
+    const auth = event.headers?.authorization || event.headers?.Authorization;
+    if (!auth?.startsWith('Bearer ')) return response(401, { error: 'Please log in.' });
+    const result = await fetch(SUPABASE_URL + '/auth/v1/user', {
+      headers: { apikey: SUPABASE_KEY, Authorization: auth },
+    });
+    const user = result.ok && (await result.json());
+    if (!user?.id) return response(401, { error: 'Please log in again.' });
+    const id = encodeURIComponent(user.id);
+    const plans = await read('memberships?select=tier,status&user_id=eq.' + id);
+    if (
+      plans.length !== 1 ||
+      !['self_assessment', 'mtd'].includes(plans[0].tier) ||
+      plans[0].status !== 'active'
+    )
+      return response(403, { error: 'An active Self Assessment plan is required.' });
+    let input;
+    try {
+      input = JSON.parse(event.body || '{}');
+    } catch {
+      return response(400, { error: 'Invalid request.' });
+    }
+    validate(input);
+    const period = rules.period(input.year);
+    const [takings, expenses] = await Promise.all([
+      ledger(id, 'daily_takings', 'work_date', 'gross_takings', period),
+      ledger(id, 'expenses', 'expense_date', 'category,amount,actual_cost_amount,tax_treatment', period),
+    ]);
+    const { rows, summary } = calculate(input, takings, expenses);
+    if (!['csv', 'pdf'].includes(input.format)) return response(200, { rows, summary });
+    const binary = input.format === 'pdf';
+    return {
+      statusCode: 200,
+      headers: {
+        ...headers,
+        'Content-Type': binary ? 'application/pdf' : 'text/csv; charset=utf-8',
+        'Content-Disposition':
+          'attachment; filename="DriverTakings-' + period.label + '.' + input.format + '"',
+      },
+      isBase64Encoded: binary,
+      body: binary ? (await pdf(rows)).toString('base64') : csv(rows),
+    };
+  } catch (error) {
+    if (error instanceof InputError) return response(400, { error: error.message });
+    return response(500, { error: 'Could not read your figures. Please retry.' });
   }
 };

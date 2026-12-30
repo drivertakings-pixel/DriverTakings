@@ -1,15 +1,22 @@
 const SUPABASE_URL='https://srmcrwqvqsrjpkrymkth.supabase.co';
 const SUPABASE_KEY='sb_publishable__RUy-86OViF_dqqEACwcBw_U8IgWk77';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const $=id=>document.getElementById(id), money=n=>'£'+(Number(n)||0).toFixed(2);
+const $=id=>document.getElementById(id), money=n=>n===null?'—':'£'+(Number(n)||0).toFixed(2);
 let DT={user:null,profile:null,membership:null,waitlist:null,takings:[],expenses:[]};
 const expenseMap={fuel:'Fuel',car_wash:'Car wash / valet',repairs_servicing:'Repairs & servicing',tyres:'Tyres',vehicle_rental:'Vehicle rental',vehicle_finance:'Vehicle finance',insurance:'Insurance',operator_platform_fees:'Circuit / operator fees',payment_fees:'Card / payment fees',phone_data:'Phone / data',licensing:'Driver / vehicle licensing',parking_tolls_business_travel:'Parking / tolls / business travel',cleaning_supplies:'Cleaning supplies',equipment:'Dashcam / CCTV / equipment',apps_software:'Apps / software',advertising:'Advertising',professional_accountancy:'Professional / accountancy',training:'Training',home_working:'Home working',fine_penalty:'Fine / penalty',other:'Other'};
-function today(){return new Date().toISOString().slice(0,10)}
+function today(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/London'}).format(new Date())}
 function startWeek(ds,start){const d=new Date(ds+'T12:00:00'),diff=(d.getDay()-Number(start)+7)%7;d.setDate(d.getDate()-diff);return d.toISOString().slice(0,10)}
 function monthStart(ds){return ds.slice(0,8)+'01'}
-function taxStart(ds){const d=new Date(ds+'T12:00:00'),y=d.getFullYear();return new Date(d>=new Date(y,3,6,12)?y:y-1,3,6,12).toISOString().slice(0,10)}
+function taxStart(ds){return (Number(ds.slice(0,4))-(ds.slice(5)<'04-06'?1:0))+'-04-06'}
 function totals(from,to){const gross=DT.takings.filter(x=>x.work_date>=from&&x.work_date<=to).reduce((s,x)=>s+Number(x.gross_takings||0),0);const costs=DT.expenses.filter(x=>x.expense_date>=from&&x.expense_date<=to).reduce((s,x)=>s+Number(x.actual_cost_amount??x.amount??0),0);return{gross,costs,profit:gross-costs}}
-function taxBreakdown(t){const p=Math.max(0,t.profit),tax=p*.25,ni=p*.06;return{...t,tax,ni,keep:p-tax-ni}}
+function taxBreakdown(t){
+ const year=TaxRules.current(TaxRules.today())
+ if(!TaxRules.years[year])return {...t,tax:null,ni:null,keep:null}
+ const d=today(),start=taxStart(d)
+ const excluded=DT.expenses.filter(x=>x.expense_date>=start&&x.expense_date<=d&&(x.tax_treatment==='non_allowable'||['fine_penalty','vehicle_finance'].includes(x.category))).reduce((s,x)=>s+Number(x.actual_cost_amount??x.amount),0)
+ const {tax,ni}=TaxRules.estimate(year,Math.round((t.profit+excluded)*100))
+ return {...t,tax:tax/100,ni:ni/100,keep:t.profit-(tax+ni)/100}
+}
 function parseHours(v){v=(v||'').trim();if(!v)return 0;let h,m;if(v.includes(':'))[h,m]=v.split(':').map(Number);else if(v.includes('.'))[h,m]=v.split('.').map(Number);else{h=Number(v);m=0}if(!Number.isFinite(h)||!Number.isFinite(m)||m<0||m>59)throw new Error('Use hours like 1.30, 8.45 or 11.00.');return h*60+m}
 function minutesEntry(v){v=Number(v)||0;return Math.floor(v/60)+'.'+String(v%60).padStart(2,'0')}
 async function load(){const {data:{session}}=await sb.auth.getSession();if(!session){location.replace('/login/');return false}DT.user=session.user;const pendingRaw=localStorage.getItem('dt_pending_profile');if(pendingRaw){try{const pending=JSON.parse(pendingRaw);const patch={};if(pending.first_name)patch.first_name=pending.first_name;if(pending.last_name)patch.last_name=pending.last_name;if(Object.keys(patch).length)await sb.from('profiles').update(patch).eq('id',DT.user.id);if(pending.marketing){fetch('/.netlify/functions/update-marketing-consent',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({consent:true})}).catch(e=>console.warn('Marketing consent sync',e))}localStorage.removeItem('dt_pending_profile')}catch(e){console.warn('Pending profile',e)}}const rs=await Promise.all([sb.from('profiles').select('*').eq('id',DT.user.id).maybeSingle(),sb.from('memberships').select('*').eq('user_id',DT.user.id).maybeSingle(),sb.from('daily_takings').select('*').eq('user_id',DT.user.id).order('work_date',{ascending:false}),sb.from('expenses').select('*').eq('user_id',DT.user.id).order('expense_date',{ascending:false})]);const bad=rs.find(x=>x.error);if(bad)throw bad.error;DT.profile=rs[0].data||{};DT.membership=rs[1].data||{tier:'free',status:'active'};DT.takings=rs[2].data||[];DT.expenses=rs[3].data||[];try{const wl=await sb.from('mtd_waitlist').select('joined_at').eq('user_id',DT.user.id).maybeSingle();DT.waitlist=wl.error?null:(wl.data||null)}catch(e){console.warn('MTD waitlist status unavailable',e);DT.waitlist=null}renderChrome();return true}

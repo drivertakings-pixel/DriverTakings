@@ -143,11 +143,11 @@ footer{padding:34px 0;color:#7f8a98;text-align:center;font-size:.76rem}
       <div class="demo-line"><span>You took</span><strong id="demoTook">£180.00</strong></div>
       <div class="demo-line"><span>Working costs</span><strong id="demoCosts">£45.00</strong></div>
       <div class="demo-line"><span>Actual hourly earnings</span><strong id="demoHourly">£16.11</strong></div>
-      <div class="demo-line"><span>Estimated tax provision (25%)</span><strong id="demoTax">£36.25</strong></div>
+      <div class="demo-line"><span>Estimated Income Tax</span><strong id="demoTax">£36.25</strong></div>
       <div class="demo-line"><span>Estimated Class 4 NI provision</span><strong id="demoNi">£8.70</strong></div>
       <div class="demo-line" style="margin-top:8px;padding-top:12px;border-top:2px solid #d1d5db"><span><strong>Yours to spend — estimated</strong></span><strong id="demoSpendable" style="color:#059669;font-size:1.15rem">£100.05</strong></div>
     </div>
-    <p class="muted" style="margin-bottom:10px">That's DriverTakings at its simplest. Join free and we'll remember the numbers and build the bigger picture for you.</p>
+    <p class="muted" style="margin-bottom:10px">Per shift, assuming 250 identical shifts this tax year, no other income and UK residence outside Scotland. Estimates only, not tax advice. Join free and we'll remember the numbers and build the bigger picture for you.</p>
     <a class="btn primary" href="/login/?mode=join">Start tracking free</a>
   </section>
 </section>
@@ -192,15 +192,17 @@ footer{padding:34px 0;color:#7f8a98;text-align:center;font-size:.76rem}
 </main>
 <footer>DriverTakings · Built for drivers, not accountants · Not tax advice · <a href="/install/">Get the app</a> · <a href="/blog/">Blog</a> · <a href="/faq/">FAQ</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
 </div>
-<script>
-const money=n=>'£'+(Number(n)||0).toFixed(2);
+<script src="/assets/tax-rules.js"></script><script>
+const money=n=>!Number.isFinite(n)?'—':'£'+(Number(n)||0).toFixed(2);
 function calculateDemo(){
   const t=Number(document.getElementById('demoTakings').value)||0;
   const f=Number(document.getElementById('demoFuel').value)||0;
   const o=Number(document.getElementById('demoOther').value)||0;
   const h=Number(document.getElementById('demoHours').value)||0;
   const costs=f+o, profit=Math.max(0,t-costs);
-  const tax=profit*.25, ni=profit*.06, spendable=Math.max(0,profit-tax-ni);
+  const year=TaxRules.current(TaxRules.today());
+  const estimate=TaxRules.years[year] && TaxRules.estimate(year,Math.round(profit*25000));
+  const tax=estimate?.tax/25000, ni=estimate?.ni/25000, spendable=Math.max(0,profit-tax-ni);
   document.getElementById('demoTook').textContent=money(t);
   document.getElementById('demoCosts').textContent=money(costs);
   document.getElementById('demoProfit').textContent=money(profit);
