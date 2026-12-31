@@ -1,10 +1,19 @@
 const {lookupVehicle} = require('./lib/dvsa');
+const Features = require('../../assets/features');
 
 const SUPABASE_URL = 'https://srmcrwqvqsrjpkrymkth.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__RUy-86OViF_dqqEACwcBw_U8IgWk77';
+const UNAVAILABLE = 'Automatic MOT lookup is temporarily unavailable. You can still enter your MOT expiry date yourself.';
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return {statusCode: 405, body: JSON.stringify({error: 'Method not allowed'})};
+  if (!Features.MOT_LOOKUP_ENABLED) {
+    return {
+      statusCode: 503,
+      headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'},
+      body: JSON.stringify({error: UNAVAILABLE, unavailable: true})
+    };
+  }
   try {
     const auth = event.headers.authorization || event.headers.Authorization || '';
     if (!auth.startsWith('Bearer ')) return {statusCode: 401, body: JSON.stringify({error: 'Please log in.'})};
