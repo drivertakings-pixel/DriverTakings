@@ -72,7 +72,7 @@ footer a{color:#7f8a98}
     ${bodyHtml}
   </div>
 </main>
-<footer>DriverTakings · <a href="/blog/">Blog</a> · <a href="/faq/">FAQ</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
+<footer>DriverTakings · <a href="/faq/">FAQ</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
 </div>
 </body></html>`;
 }

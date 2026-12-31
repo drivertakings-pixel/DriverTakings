@@ -1,3 +1,6 @@
+HISTORICAL BUILD NOTES — not current product facts.
+Current public prices (as of 31 December 2026): Free £0, Business £3.99/month, Self Assessment £5.99/month, MTD £7.49/month waitlist-only and not open to buy. HMRC has not recognised DriverTakings as Making Tax Digital software, and the app does not submit anything to HMRC today.
+
 DriverTakings V2.4.1 — Stripe Checkout Build
 
 WHAT CHANGED

@@ -13,6 +13,10 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://drivertakings.co.uk/faq/</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://drivertakings.co.uk/privacy/</loc>
     <priority>0.3</priority>
   </url>
