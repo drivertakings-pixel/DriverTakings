@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const Features = require('../assets/features');
 const { handler } = require('../netlify/functions/dvsa-mot-lookup');
 
@@ -23,4 +25,13 @@ test('disabled MOT lookup returns a friendly unavailable response', async () => 
 test('MOT lookup still rejects non-POST requests', async () => {
   const r = await handler({ httpMethod: 'GET', headers: {} });
   assert.equal(r.statusCode, 405);
+});
+
+test('driver page keeps manual MOT fields and hides lookup while the flag is off', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../app/driver/index.html'), 'utf8');
+  assert.match(html, /id="motExpiry"/);
+  assert.match(html, /id="checkMotWrap" hidden/);
+  assert.match(html, /Features\.MOT_LOOKUP_ENABLED/);
+  const script = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
+  assert.doesNotThrow(() => new Function(script));
 });
