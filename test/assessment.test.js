@@ -49,7 +49,7 @@ for (const year of [2025, 2026]) {
         (k) => cost(k, 100, year + '-04-06'),
       ),
     );
-    assert.equal(row(rows, 'Allowable costs'), year === 2025 ? 510000 : 610000);
+    assert.equal(row(rows, 'Allowable costs'), year === 2025 ? 520000 : 620000);
     assert.throws(() => report({ ...input, eligible: false }, [], []));
     assert.throws(() => report({ ...input, method: 'actual', locked: true }, [], []));
   });
@@ -168,6 +168,8 @@ test('saved vehicle method keeps reference costs without double counting', () =>
     true,
   );
   assert.equal(VehicleCosts.countsInTotals({ category: 'fuel' }, 'simplified_mileage'), false);
+  assert.equal(VehicleCosts.countsInTotals({ category: 'licensing' }, 'simplified_mileage'), true);
+  assert.equal(VehicleCosts.referenceLabel({ category: 'licensing' }, 'simplified_mileage'), '');
   assert.equal(VehicleCosts.countsInTotals({ category: 'mileage', amount: 10 }, 'actual_costs'), false);
   assert.equal(VehicleCosts.referenceLabel({ category: 'fuel' }, 'simplified_mileage'), 'Not counted - covered by mileage');
   assert.equal(VehicleCosts.comparisonSentence({ mileage: 45, actual: 120, difference: -75 }), 'Actual car costs would claim £75.00 more this year.');
