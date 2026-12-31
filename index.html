@@ -99,7 +99,7 @@ footer{padding:34px 0;color:#7f8a98;text-align:center;font-size:.76rem}
     {"@type":"Offer","name":"Free","price":"0","priceCurrency":"GBP"},
     {"@type":"Offer","name":"Business","price":"3.99","priceCurrency":"GBP"},
     {"@type":"Offer","name":"Self Assessment","price":"5.99","priceCurrency":"GBP"},
-    {"@type":"Offer","name":"MTD","price":"7.49","priceCurrency":"GBP"}
+    {"@type":"Offer","name":"MTD","price":"7.49","priceCurrency":"GBP","availability":"https://schema.org/PreOrder"}
   ],
   "publisher": {"@type":"Organization","name":"DriverTakings","url":"https://drivertakings.co.uk/"}
 }
@@ -139,13 +139,13 @@ footer{padding:34px 0;color:#7f8a98;text-align:center;font-size:.76rem}
     </div>
     <div class="demo-output">
       <div class="muted">You actually earned</div>
-      <div class="big" id="demoProfit">£135.00</div>
+      <div class="big" id="demoProfit">£145.00</div>
       <div class="demo-line"><span>You took</span><strong id="demoTook">£180.00</strong></div>
-      <div class="demo-line"><span>Working costs</span><strong id="demoCosts">£45.00</strong></div>
+      <div class="demo-line"><span>Working costs</span><strong id="demoCosts">£35.00</strong></div>
       <div class="demo-line"><span>Actual hourly earnings</span><strong id="demoHourly">£16.11</strong></div>
-      <div class="demo-line"><span>Estimated Income Tax</span><strong id="demoTax">£36.25</strong></div>
-      <div class="demo-line"><span>Estimated Class 4 NI provision</span><strong id="demoNi">£8.70</strong></div>
-      <div class="demo-line" style="margin-top:8px;padding-top:12px;border-top:2px solid #d1d5db"><span><strong>Yours to spend — estimated</strong></span><strong id="demoSpendable" style="color:#059669;font-size:1.15rem">£100.05</strong></div>
+      <div class="demo-line"><span>Estimated Income Tax</span><strong id="demoTax">£18.94</strong></div>
+      <div class="demo-line"><span>Estimated Class 4 NI provision</span><strong id="demoNi">£5.68</strong></div>
+      <div class="demo-line" style="margin-top:8px;padding-top:12px;border-top:2px solid #d1d5db"><span><strong>Yours to spend — estimated</strong></span><strong id="demoSpendable" style="color:#059669;font-size:1.15rem">£120.37</strong></div>
     </div>
     <p class="muted" style="margin-bottom:10px">Per shift, assuming 250 identical shifts this tax year, no other income and UK residence outside Scotland. Estimates only, not tax advice. Join free and we'll remember the numbers and build the bigger picture for you.</p>
     <a class="btn primary" href="/login/?mode=join">Start tracking free</a>
@@ -182,15 +182,15 @@ footer{padding:34px 0;color:#7f8a98;text-align:center;font-size:.76rem}
     </div>
     <div class="card plan">
       <div class="eyebrow">Coming soon</div><h3>DriverTakings MTD</h3><div class="price">£7.49 <span class="note">/ month</span></div>
-      <p><strong>Same figures, sent to HMRC for you.</strong></p>
-      <ul><li>Everything in Self Assessment</li><li>Connect HMRC once</li><li>Send your quarterly figures with one click</li></ul>
-      <p class="note" style="margin:8px 0 0">Waiting on HMRC production approval. Only mandatory once your gross takings (before costs) clear £50k, dropping to £30k from 2027 — plenty of drivers won't hit that.</p>
+      <p><strong>Same figures, prepared for Making Tax Digital later.</strong></p>
+      <ul><li>Everything in Self Assessment</li><li>Waitlist only — not open to buy</li><li>HMRC submission is not live</li></ul>
+      <p class="note" style="margin:8px 0 0">HMRC has not recognised DriverTakings as Making Tax Digital software, and DriverTakings does not submit anything to HMRC today. Making Tax Digital for Income Tax applies from 6 April 2026 if qualifying income is over £50,000, from 6 April 2027 if over £30,000, and from 6 April 2028 if over £20,000. Check <a href="https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax" style="color:var(--gold);text-decoration:underline">GOV.UK</a>.</p>
       <a class="btn primary" href="/login/">Start with Self Assessment</a>
     </div>
   </div>
 </section>
 </main>
-<footer>DriverTakings · Built for drivers, not accountants · Not tax advice · <a href="/install/">Get the app</a> · <a href="/blog/">Blog</a> · <a href="/faq/">FAQ</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
+<footer>DriverTakings · Built for drivers, not accountants · Not tax advice · <a href="/install/">Get the app</a> · <a href="/faq/">FAQ</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
 </div>
 <script src="/assets/tax-rules.js"></script><script>
 const money=n=>!Number.isFinite(n)?'—':'£'+(Number(n)||0).toFixed(2);
