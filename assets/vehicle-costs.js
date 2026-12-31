@@ -41,11 +41,27 @@ const VehicleCosts = (() => {
     if (method === 'actual_costs') return !isMileageClaim(x);
     return true;
   }
+  function methodLabel(method) {
+    if (method === 'simplified_mileage' || method === 'mileage') return 'Mileage rate';
+    if (method === 'actual_costs' || method === 'actual') return 'Actual car costs';
+    return 'Not chosen yet';
+  }
   function referenceLabel(x, method) {
     if (method === 'simplified_mileage' && isVehicleRunning(x))
-      return 'Covered by mileage — for reference';
-    if (method === 'actual_costs' && isMileageClaim(x)) return 'Mileage claim — for reference';
+      return 'Not counted - covered by mileage';
+    if (method === 'actual_costs' && isMileageClaim(x))
+      return 'Not counted - using actual car costs';
+    if (x?.category === 'fine_penalty') return 'Not counted';
     return '';
+  }
+  function comparisonSentence(cmp) {
+    const gap = Math.abs(Number(cmp?.difference) || 0);
+    const money = '£' + gap.toFixed(2);
+    if (!cmp || (cmp.mileage === 0 && cmp.actual === 0))
+      return 'Add your mileage and car costs to see which claims more.';
+    if (cmp.difference > 0) return 'Mileage rate would claim ' + money + ' more this year.';
+    if (cmp.difference < 0) return 'Actual car costs would claim ' + money + ' more this year.';
+    return 'Mileage rate and actual car costs currently claim the same this year.';
   }
   function isDisallowed(x) {
     return (
@@ -74,7 +90,9 @@ const VehicleCosts = (() => {
     worksheetMethod,
     settingsMethod,
     countsInTotals,
+    methodLabel,
     referenceLabel,
+    comparisonSentence,
     isDisallowed,
     yearComparison,
   };

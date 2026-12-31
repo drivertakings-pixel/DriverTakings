@@ -76,7 +76,7 @@ exports.handler = async (event) => {
         'financial_settings?select=vehicle_expense_method,track_mileage&user_id=eq.' + id,
       );
       if (settings[0] && VehicleCosts.methodOf(settings[0]) !== 'not_set')
-        input = { ...input, method: VehicleCosts.worksheetMethod(settings[0]), locked: input.locked || VehicleCosts.methodOf(settings[0]) === 'simplified_mileage' };
+        input = { ...input, method: VehicleCosts.worksheetMethod(settings[0]) };
     } catch (e) {
       // Keep the worksheet usable until the financial_settings grant is applied.
     }

@@ -83,8 +83,7 @@
     $('edited').textContent = Object.keys(entries).length
       ? 'Edited periods · ' + Object.keys(entries).join(', ')
       : '';
-    if ($('locked').checked) $('method').value = 'mileage';
-    $('method').disabled = $('locked').checked;
+    if ($('locked').checked && DTApp.vehicleMethod() === 'not_set') $('method').value = 'mileage';
     drafts[year()] = snapshot();
     if ($('save').checked) localStorage.setItem(key(), JSON.stringify(drafts[year()]));
     else localStorage.removeItem(key());
@@ -115,8 +114,7 @@
     const savedMethod = VehicleCosts.methodOf(DT.settings);
     $('method').value =
       savedMethod === 'not_set' ? d.method || 'actual' : VehicleCosts.worksheetMethod(DT.settings);
-    if ($('locked').checked) $('method').value = 'mileage';
-    $('method').disabled = !!d.locked;
+    if ($('locked').checked && savedMethod === 'not_set') $('method').value = 'mileage';
     $('miles').value = d.miles || '';
     const r = TaxRules.years[y];
     $('rate').textContent =
@@ -132,7 +130,7 @@
     $('basis').textContent =
       TaxRules.period(year()).label +
       ' · ' +
-      ($('method').value === 'actual' ? 'Actual costs' : 'Simplified mileage') +
+      ($('method').value === 'actual' ? 'Actual car costs' : 'Mileage rate') +
       ' · ' +
       (TaxRules.years[year()].confirmed ? 'Check before filing' : 'Provisional form boxes');
     for (const field of ['Profit', 'Gross', 'Costs', 'Tax', 'NI'])
@@ -188,19 +186,9 @@
     const cmp = DTApp.yearVehicleComparison();
     $('cmpMileage').textContent = money(cmp.mileage);
     $('cmpActual').textContent = money(cmp.actual);
-    $('cmpDiff').textContent = money(cmp.difference);
+    $('cmpDiff').textContent = money(Math.abs(cmp.difference));
     $('cmpNote').textContent =
-      (cmp.difference > 0
-        ? 'Logged mileage claims are higher than logged actual vehicle costs by ' + money(cmp.difference) + '.'
-        : cmp.difference < 0
-          ? 'Logged actual vehicle costs are higher than logged mileage claims by ' + money(-cmp.difference) + '.'
-          : 'Logged mileage claims and actual vehicle costs currently match.') +
-      ' Saved method: ' +
-      (DTApp.vehicleMethod() === 'simplified_mileage'
-        ? 'simplified mileage.'
-        : DTApp.vehicleMethod() === 'actual_costs'
-          ? 'actual vehicle costs.'
-          : 'not set.');
+      VehicleCosts.comparisonSentence(cmp) + ' Currently using ' + DTApp.methodLabel() + '.';
     if (!['self_assessment', 'mtd'].includes(DT.membership.tier)) {
       $('saGate').hidden = false;
       $('upSA').onclick = () => DTApp.startCheckout('self_assessment').catch((e) => alert(e.message));
@@ -227,15 +215,24 @@
       } else if (!['period', 'year'].includes(e.target.id)) change();
     };
     $('method').onchange = () => {
+      if (!DTApp.confirmVehicleMethod($('method').value)) {
+        $('method').value = VehicleCosts.worksheetMethod(DT.settings);
+        return;
+      }
       DTApp.saveVehicleMethod($('method').value).catch((e) => {
         $('saMessage').textContent = e.message;
       });
     };
     $('locked').onchange = () => {
-      if ($('locked').checked)
-        DTApp.saveVehicleMethod('mileage').catch((e) => {
-          $('saMessage').textContent = e.message;
-        });
+      if (!$('locked').checked) return;
+      if (!DTApp.confirmVehicleMethod('mileage')) {
+        $('locked').checked = false;
+        return;
+      }
+      $('method').value = 'mileage';
+      DTApp.saveVehicleMethod('mileage').catch((e) => {
+        $('saMessage').textContent = e.message;
+      });
     };
     $('apply').onclick = () => {
       if (!form.reportValidity()) return;
@@ -256,6 +253,10 @@
       e.preventDefault();
       if (Object.keys(values('helper')).length) {
         $('saMessage').textContent = 'Apply or clear the platform amounts first.';
+        return;
+      }
+      if (!DTApp.confirmVehicleMethod($('method').value)) {
+        $('method').value = VehicleCosts.worksheetMethod(DT.settings);
         return;
       }
       try {

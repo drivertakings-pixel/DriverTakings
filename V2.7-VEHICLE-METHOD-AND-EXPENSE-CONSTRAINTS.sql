@@ -9,6 +9,7 @@
 --    mileage allowance. Other "other" rows are left unchanged.
 -- 4. Lets the Self Assessment function read financial_settings with the service role,
 --    so the saved vehicle method can drive worksheet totals.
+-- 5. Records when the driver chose Mileage rate or Actual car costs.
 --
 -- App writes for fines now use normally_not_allowable, which the existing
 -- tax_treatment check already accepts. No tax_treatment constraint change is needed.
@@ -45,5 +46,7 @@ update public.expenses
 set category = 'mileage'
 where category = 'other'
   and description ~* 'flat-rate mileage allowance';
+
+alter table public.financial_settings add column if not exists vehicle_method_chosen_at timestamptz;
 
 grant select on table public.financial_settings to service_role;

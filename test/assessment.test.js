@@ -169,6 +169,9 @@ test('saved vehicle method keeps reference costs without double counting', () =>
   );
   assert.equal(VehicleCosts.countsInTotals({ category: 'fuel' }, 'simplified_mileage'), false);
   assert.equal(VehicleCosts.countsInTotals({ category: 'mileage', amount: 10 }, 'actual_costs'), false);
+  assert.equal(VehicleCosts.referenceLabel({ category: 'fuel' }, 'simplified_mileage'), 'Not counted - covered by mileage');
+  assert.equal(VehicleCosts.comparisonSentence({ mileage: 45, actual: 120, difference: -75 }), 'Actual car costs would claim £75.00 more this year.');
+  assert.equal(VehicleCosts.methodLabel('simplified_mileage'), 'Mileage rate');
   const expenses = [
     cost('fuel', 80),
     cost('tyres', 40),
