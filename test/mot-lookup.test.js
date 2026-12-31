@@ -35,3 +35,10 @@ test('driver page keeps manual MOT fields and hides lookup while the flag is off
   const script = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
   assert.doesNotThrow(() => new Function(script));
 });
+
+test('privacy page no longer describes a live DVSA MOT lookup', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../privacy/index.html'), 'utf8');
+  assert.match(html, /Automatic MOT lookups are currently unavailable/);
+  assert.doesNotMatch(html, /DVSA/);
+  assert.doesNotMatch(html, /look up your vehicle's MOT status/);
+});
