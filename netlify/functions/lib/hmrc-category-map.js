@@ -36,6 +36,7 @@ const CATEGORY_MAP = {
   training: 'otherExpenses',
   home_working: 'premisesRunningCosts',
   fine_penalty: 'otherExpenses', // routed to otherExpensesDisallowable at aggregation time, not claimed
+  mileage: 'carVanTravelExpenses',
   other: 'otherExpenses'
 };
 

@@ -112,7 +112,10 @@
     entries = Object.fromEntries((d.entries || []).map((x) => [x.period, x.values]));
     fill('extra', d);
     for (const name of ['eligible', 'locked']) $(name).checked = !!d[name];
-    $('method').value = d.method || 'actual';
+    const savedMethod = VehicleCosts.methodOf(DT.settings);
+    $('method').value =
+      savedMethod === 'not_set' ? d.method || 'actual' : VehicleCosts.worksheetMethod(DT.settings);
+    if ($('locked').checked) $('method').value = 'mileage';
     $('method').disabled = !!d.locked;
     $('miles').value = d.miles || '';
     const r = TaxRules.years[y];
@@ -182,6 +185,22 @@
     const summary = DTApp.taxBreakdown(DTApp.periods().year);
     for (const field of ['gross', 'costs', 'tax', 'ni', 'keep'])
       $(field).textContent = money(summary[field]);
+    const cmp = DTApp.yearVehicleComparison();
+    $('cmpMileage').textContent = money(cmp.mileage);
+    $('cmpActual').textContent = money(cmp.actual);
+    $('cmpDiff').textContent = money(cmp.difference);
+    $('cmpNote').textContent =
+      (cmp.difference > 0
+        ? 'Logged mileage claims are higher than logged actual vehicle costs by ' + money(cmp.difference) + '.'
+        : cmp.difference < 0
+          ? 'Logged actual vehicle costs are higher than logged mileage claims by ' + money(-cmp.difference) + '.'
+          : 'Logged mileage claims and actual vehicle costs currently match.') +
+      ' Saved method: ' +
+      (DTApp.vehicleMethod() === 'simplified_mileage'
+        ? 'simplified mileage.'
+        : DTApp.vehicleMethod() === 'actual_costs'
+          ? 'actual vehicle costs.'
+          : 'not set.');
     if (!['self_assessment', 'mtd'].includes(DT.membership.tier)) {
       $('saGate').hidden = false;
       $('upSA').onclick = () => DTApp.startCheckout('self_assessment').catch((e) => alert(e.message));
@@ -207,6 +226,17 @@
         $('saMessage').textContent = 'Apply the helper to include these amounts.';
       } else if (!['period', 'year'].includes(e.target.id)) change();
     };
+    $('method').onchange = () => {
+      DTApp.saveVehicleMethod($('method').value).catch((e) => {
+        $('saMessage').textContent = e.message;
+      });
+    };
+    $('locked').onchange = () => {
+      if ($('locked').checked)
+        DTApp.saveVehicleMethod('mileage').catch((e) => {
+          $('saMessage').textContent = e.message;
+        });
+    };
     $('apply').onclick = () => {
       if (!form.reportValidity()) return;
       const raw = values('helper');
@@ -222,10 +252,16 @@
       change();
       $('amounts-income').focus();
     };
-    form.onsubmit = (e) => {
+    form.onsubmit = async (e) => {
       e.preventDefault();
       if (Object.keys(values('helper')).length) {
         $('saMessage').textContent = 'Apply or clear the platform amounts first.';
+        return;
+      }
+      try {
+        await DTApp.saveVehicleMethod($('method').value);
+      } catch (err) {
+        $('saMessage').textContent = err.message;
         return;
       }
       request();

@@ -14,9 +14,9 @@
 #saMessage{color:var(--red)}
 </style>
 <header><h1>Tax position</h1><p class="lead">Estimates for England, Wales and Northern Ireland. Scottish rates aren’t covered. This isn’t tax advice. We never file your return.</p></header>
-<div id="basic"><section class="hero-money"><span>Current tax year · estimated after tax and costs</span><strong id="keep">—</strong><small>Logged actual costs only. Assumes no other income or worksheet changes.</small></section>
+<div id="basic"><section class="hero-money"><span>Current tax year · estimated after tax and costs</span><strong id="keep">—</strong><small>Logged costs using the saved vehicle method. Assumes no other income or worksheet changes.</small></section>
 <section class="money-strip"><div class="money-cell">Takings<strong id="gross"></strong></div><div class="money-cell">Working costs<strong id="costs"></strong></div><div class="money-cell">Income Tax<strong id="tax"></strong></div><div class="money-cell">Class 4 NI<strong id="ni"></strong></div></section>
-</div><div id="saGate" class="card" hidden><h2>Self Assessment</h2><p>Prepare your figures by tax year and download PDF and CSV copies.</p><button id="upSA" class="btn primary">Upgrade to Self Assessment — £5.99/month</button></div>
+</div><section class="card" id="vehicleCompare" style="margin-top:16px"><div class="eyebrow">Vehicle method comparison</div><h2>Mileage or actual costs</h2><p class="muted">This year’s logged figures, kept so you can see which claim is larger. HMRC requires you to stick with simplified mileage for a vehicle once you have chosen it, so this comparison is for information and planning.</p><div class="money-strip"><div class="money-cell"><span>Simplified mileage claims</span><strong id="cmpMileage">£0.00</strong></div><div class="money-cell"><span>Actual vehicle costs</span><strong id="cmpActual">£0.00</strong></div><div class="money-cell"><span>Difference</span><strong id="cmpDiff">£0.00</strong></div></div><p class="muted" id="cmpNote"></p></section><div id="saGate" class="card" hidden><h2>Self Assessment</h2><p>Prepare your figures by tax year and download PDF and CSV copies.</p><button id="upSA" class="btn primary">Upgrade to Self Assessment — £5.99/month</button></div>
 <form id="worksheet" hidden>
 <section class="card">
 <div class="eyebrow">Self Assessment</div><h2>Prepare your figures</h2>
@@ -57,4 +57,4 @@
 <div class="actions"><button type="button" class="btn primary" id="pdf">Download PDF</button><button type="button" class="btn secondary" id="csv">Download CSV</button></div>
 </section></form>
 <div class="bottom-space"></div></main></div>
-<script src="/assets/tax-rules.js"></script><script src="/assets/app.js"></script><script src="/assets/assessment.js"></script></body></html>
+<script src="/assets/tax-rules.js"></script><script src="/assets/vehicle-costs.js"></script><script src="/assets/app.js"></script><script src="/assets/assessment.js"></script></body></html>

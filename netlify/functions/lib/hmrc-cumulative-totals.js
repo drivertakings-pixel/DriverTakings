@@ -4,6 +4,7 @@
 // server/browser split needed for hmrc-category-map.js's display mirror).
 
 const {CATEGORY_MAP, HMRC_EXPENSE_FIELDS} = require('./hmrc-category-map');
+const VehicleCosts = require('../../../assets/vehicle-costs');
 
 const SUPABASE_URL = 'https://srmcrwqvqsrjpkrymkth.supabase.co';
 
@@ -35,15 +36,18 @@ function taxYearLabel(startDate) {
 async function computeCumulativeTotals(userId, periodStart, periodEnd) {
   const headers = serviceHeaders();
 
-  const [takingsRes, expensesRes] = await Promise.all([
+  const [takingsRes, expensesRes, settingsRes] = await Promise.all([
     fetch(`${SUPABASE_URL}/rest/v1/daily_takings?user_id=eq.${encodeURIComponent(userId)}&work_date=gte.${periodStart}&work_date=lte.${periodEnd}&select=gross_takings,work_date`, {headers}),
-    fetch(`${SUPABASE_URL}/rest/v1/expenses?user_id=eq.${encodeURIComponent(userId)}&expense_date=gte.${periodStart}&expense_date=lte.${periodEnd}&select=category,amount,actual_cost_amount,tax_treatment,expense_date`, {headers})
+    fetch(`${SUPABASE_URL}/rest/v1/expenses?user_id=eq.${encodeURIComponent(userId)}&expense_date=gte.${periodStart}&expense_date=lte.${periodEnd}&select=category,amount,actual_cost_amount,tax_treatment,expense_date,description`, {headers}),
+    fetch(`${SUPABASE_URL}/rest/v1/financial_settings?user_id=eq.${encodeURIComponent(userId)}&select=vehicle_expense_method,track_mileage`, {headers})
   ]);
   if (!takingsRes.ok) throw new Error(`Could not read takings (${takingsRes.status}).`);
   if (!expensesRes.ok) throw new Error(`Could not read expenses (${expensesRes.status}).`);
+  if (!settingsRes.ok) throw new Error(`Could not read vehicle method (${settingsRes.status}).`);
 
   const takings = await takingsRes.json();
   const expenses = await expensesRes.json();
+  const method = VehicleCosts.methodOf((await settingsRes.json())[0]);
 
   const turnover = takings.reduce((s, x) => s + Number(x.gross_takings || 0), 0);
 
@@ -54,9 +58,12 @@ async function computeCumulativeTotals(userId, periodStart, periodEnd) {
   });
 
   expenses.forEach(x => {
-    const hmrcField = CATEGORY_MAP[x.category] || 'otherExpenses';
+    if (!VehicleCosts.countsInTotals(x, method)) return;
+    const category = VehicleCosts.isMileageClaim(x) ? 'mileage' : x.category;
+    const hmrcField = CATEGORY_MAP[category] || 'otherExpenses';
     const amount = Number(x.actual_cost_amount ?? x.amount ?? 0);
-    const key = x.tax_treatment === 'non_allowable' ? hmrcField + 'Disallowable' : hmrcField;
+    const disallowed = x.tax_treatment === 'non_allowable' || x.tax_treatment === 'normally_not_allowable' || category === 'fine_penalty';
+    const key = disallowed ? hmrcField + 'Disallowable' : hmrcField;
     expensesByHmrcField[key] = (expensesByHmrcField[key] || 0) + amount;
   });
 

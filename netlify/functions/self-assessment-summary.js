@@ -2,6 +2,7 @@ const SUPABASE_URL = 'https://srmcrwqvqsrjpkrymkth.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__RUy-86OViF_dqqEACwcBw_U8IgWk77';
 const rules = require('../../assets/tax-rules');
 const { calculate, validate, InputError } = require('./lib/assessment');
+const VehicleCosts = require('../../assets/vehicle-costs');
 const { csv, pdf } = require('./lib/assessment-export');
 const headers = { 'Cache-Control': 'private, no-store', 'Content-Type': 'application/json' };
 function response(statusCode, data) {
@@ -70,10 +71,20 @@ exports.handler = async (event) => {
       return response(400, { error: 'Invalid request.' });
     }
     validate(input);
+    try {
+      const settings = await read(
+        'financial_settings?select=vehicle_expense_method,track_mileage&user_id=eq.' + id,
+      );
+      if (settings[0] && VehicleCosts.methodOf(settings[0]) !== 'not_set')
+        input = { ...input, method: VehicleCosts.worksheetMethod(settings[0]), locked: input.locked || VehicleCosts.methodOf(settings[0]) === 'simplified_mileage' };
+    } catch (e) {
+      // Keep the worksheet usable until the financial_settings grant is applied.
+    }
+    validate(input);
     const period = rules.period(input.year);
     const [takings, expenses] = await Promise.all([
       ledger(id, 'daily_takings', 'work_date', 'gross_takings', period),
-      ledger(id, 'expenses', 'expense_date', 'category,amount,actual_cost_amount,tax_treatment', period),
+      ledger(id, 'expenses', 'expense_date', 'category,amount,actual_cost_amount,tax_treatment,description', period),
     ]);
     const { rows, summary } = calculate(input, takings, expenses);
     if (!['csv', 'pdf'].includes(input.format)) return response(200, { rows, summary });
