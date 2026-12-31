@@ -21,7 +21,7 @@ const categories = {
   operator_platform_fees: [11, 17],
   payment_fees: [17, 26],
   phone_data: [18, 23],
-  licensing: motor,
+  licensing: [12, 20],
   parking_tolls_business_travel: [12, 20],
   cleaning_supplies: motor,
   equipment: [19, 30],

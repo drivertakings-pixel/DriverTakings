@@ -9,7 +9,6 @@ const VehicleCosts = (() => {
     'vehicle_rental',
     'vehicle_finance',
     'insurance',
-    'licensing',
     'cleaning_supplies',
   ];
   const mileageNote = /flat-rate mileage|simplified mileage|mileage allowance/i;
