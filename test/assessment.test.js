@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const rules = require('../assets/tax-rules');
 const report = (...args) => calculate(...args).rows;
 const { categories, calculate } = require('../netlify/functions/lib/assessment');
+const VehicleCosts = require('../assets/vehicle-costs');
 const { CATEGORY_MAP } = require('../netlify/functions/lib/hmrc-category-map');
 const { handler } = require('../netlify/functions/self-assessment-summary');
 const fs = require('node:fs');
@@ -121,6 +122,7 @@ test('server verifies user, active plan, year, user-scoped pagination and both e
     if (url.includes('/auth/')) return Response.json({ id: 'alice' });
     assert.match(url, /user_id=eq.alice/);
     if (url.includes('memberships')) return Response.json(plan);
+    if (url.includes('financial_settings')) return Response.json([]);
     assert.match(url, /gte.2025-04-06.*lte.2026-04-05/);
     return Response.json(url.includes('daily_takings') && !url.includes('offset=1') ? [sale(100)] : []);
   });
@@ -158,6 +160,35 @@ test('loss and finance handling and restricted turnover', () => {
   assert.equal(row(rows, '77  Adjusted'), 30000);
   const mileage = report({ year: 2025, entries, miles: 100, eligible: true, method: 'mileage' }, [], []);
   assert.equal(row(mileage, 'Allowable costs'), 4500);
+});
+test('saved vehicle method keeps reference costs without double counting', () => {
+  assert.equal(VehicleCosts.methodOf({ vehicle_expense_method: 'simplified_mileage', track_mileage: true }), 'simplified_mileage');
+  assert.equal(
+    VehicleCosts.isMileageClaim({ category: 'other', description: 'Flat-rate mileage allowance (928 business miles)' }),
+    true,
+  );
+  assert.equal(VehicleCosts.countsInTotals({ category: 'fuel' }, 'simplified_mileage'), false);
+  assert.equal(VehicleCosts.countsInTotals({ category: 'mileage', amount: 10 }, 'actual_costs'), false);
+  assert.equal(VehicleCosts.referenceLabel({ category: 'fuel' }, 'simplified_mileage'), 'Not counted - covered by mileage');
+  assert.equal(VehicleCosts.comparisonSentence({ mileage: 45, actual: 120, difference: -75 }), 'Actual car costs would claim £75.00 more this year.');
+  assert.equal(VehicleCosts.methodLabel('simplified_mileage'), 'Mileage rate');
+  const expenses = [
+    cost('fuel', 80),
+    cost('tyres', 40),
+    { ...cost('other', 45), description: 'Flat-rate mileage allowance (100 business miles)' },
+    cost('parking_tolls_business_travel', 10),
+  ];
+  const actual = report({ year: 2025 }, [sale(1000)], expenses);
+  assert.equal(row(actual, 'Allowable costs'), 13000);
+  const mileage = report({ year: 2025, method: 'mileage', miles: 100, eligible: true }, [sale(1000)], expenses);
+  assert.equal(row(mileage, 'Allowable costs'), 5500);
+  const cmp = VehicleCosts.yearComparison(expenses, '2025-04-06', '2026-04-05');
+  assert.deepEqual(cmp, { mileage: 45, actual: 120, difference: -75 });
+});
+test('fines use the database normally_not_allowable treatment', () => {
+  const rows = report({ year: 2025 }, [sale(200)], [{ ...cost('fine_penalty', 50), tax_treatment: 'normally_not_allowable' }]);
+  assert.equal(row(rows, 'Allowable costs'), 0);
+  assert.equal(row(rows, '46  '), 5000);
 });
 test('completed Stripe checkout cannot reactivate cancelled subscription', async (t) => {
   const { handler } = require('../netlify/functions/confirm-checkout-session');

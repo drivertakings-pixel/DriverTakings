@@ -83,8 +83,7 @@
     $('edited').textContent = Object.keys(entries).length
       ? 'Edited periods · ' + Object.keys(entries).join(', ')
       : '';
-    if ($('locked').checked) $('method').value = 'mileage';
-    $('method').disabled = $('locked').checked;
+    if ($('locked').checked && DTApp.vehicleMethod() === 'not_set') $('method').value = 'mileage';
     drafts[year()] = snapshot();
     if ($('save').checked) localStorage.setItem(key(), JSON.stringify(drafts[year()]));
     else localStorage.removeItem(key());
@@ -112,8 +111,10 @@
     entries = Object.fromEntries((d.entries || []).map((x) => [x.period, x.values]));
     fill('extra', d);
     for (const name of ['eligible', 'locked']) $(name).checked = !!d[name];
-    $('method').value = d.method || 'actual';
-    $('method').disabled = !!d.locked;
+    const savedMethod = VehicleCosts.methodOf(DT.settings);
+    $('method').value =
+      savedMethod === 'not_set' ? d.method || 'actual' : VehicleCosts.worksheetMethod(DT.settings);
+    if ($('locked').checked && savedMethod === 'not_set') $('method').value = 'mileage';
     $('miles').value = d.miles || '';
     const r = TaxRules.years[y];
     $('rate').textContent =
@@ -129,7 +130,7 @@
     $('basis').textContent =
       TaxRules.period(year()).label +
       ' · ' +
-      ($('method').value === 'actual' ? 'Actual costs' : 'Simplified mileage') +
+      ($('method').value === 'actual' ? 'Actual car costs' : 'Mileage rate') +
       ' · ' +
       (TaxRules.years[year()].confirmed ? 'Check before filing' : 'Provisional form boxes');
     for (const field of ['Profit', 'Gross', 'Costs', 'Tax', 'NI'])
@@ -182,6 +183,12 @@
     const summary = DTApp.taxBreakdown(DTApp.periods().year);
     for (const field of ['gross', 'costs', 'tax', 'ni', 'keep'])
       $(field).textContent = money(summary[field]);
+    const cmp = DTApp.yearVehicleComparison();
+    $('cmpMileage').textContent = money(cmp.mileage);
+    $('cmpActual').textContent = money(cmp.actual);
+    $('cmpDiff').textContent = money(Math.abs(cmp.difference));
+    $('cmpNote').textContent =
+      VehicleCosts.comparisonSentence(cmp) + ' Currently using ' + DTApp.methodLabel() + '.';
     if (!['self_assessment', 'mtd'].includes(DT.membership.tier)) {
       $('saGate').hidden = false;
       $('upSA').onclick = () => DTApp.startCheckout('self_assessment').catch((e) => alert(e.message));
@@ -207,6 +214,26 @@
         $('saMessage').textContent = 'Apply the helper to include these amounts.';
       } else if (!['period', 'year'].includes(e.target.id)) change();
     };
+    $('method').onchange = () => {
+      if (!DTApp.confirmVehicleMethod($('method').value)) {
+        $('method').value = VehicleCosts.worksheetMethod(DT.settings);
+        return;
+      }
+      DTApp.saveVehicleMethod($('method').value).catch((e) => {
+        $('saMessage').textContent = e.message;
+      });
+    };
+    $('locked').onchange = () => {
+      if (!$('locked').checked) return;
+      if (!DTApp.confirmVehicleMethod('mileage')) {
+        $('locked').checked = false;
+        return;
+      }
+      $('method').value = 'mileage';
+      DTApp.saveVehicleMethod('mileage').catch((e) => {
+        $('saMessage').textContent = e.message;
+      });
+    };
     $('apply').onclick = () => {
       if (!form.reportValidity()) return;
       const raw = values('helper');
@@ -222,10 +249,20 @@
       change();
       $('amounts-income').focus();
     };
-    form.onsubmit = (e) => {
+    form.onsubmit = async (e) => {
       e.preventDefault();
       if (Object.keys(values('helper')).length) {
         $('saMessage').textContent = 'Apply or clear the platform amounts first.';
+        return;
+      }
+      if (!DTApp.confirmVehicleMethod($('method').value)) {
+        $('method').value = VehicleCosts.worksheetMethod(DT.settings);
+        return;
+      }
+      try {
+        await DTApp.saveVehicleMethod($('method').value);
+      } catch (err) {
+        $('saMessage').textContent = err.message;
         return;
       }
       request();

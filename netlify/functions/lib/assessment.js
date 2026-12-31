@@ -1,4 +1,5 @@
 const rules = require('../../../assets/tax-rules');
+const vehicle = require('../../../assets/vehicle-costs');
 class InputError extends Error {}
 function check(condition, message = 'Check the amounts and tax year.') {
   if (!condition) throw new InputError(message);
@@ -30,6 +31,7 @@ const categories = {
   training: [19, 30],
   home_working: [14, 21],
   fine_penalty: [12, 20],
+  mileage: [12, 20],
   other: [19, 30],
 };
 const worksheetCategories = { ...categories, hire_interest: [17, 26, true] };
@@ -131,6 +133,7 @@ function calculate(input, takings, expenses) {
     }
     if (vehicle && !disallowed) actual += n;
     if (vehicle && method === 'mileage') return;
+    if (key === 'mileage' && method === 'actual') return;
     if (
       [
         'equipment',
@@ -158,13 +161,16 @@ function calculate(input, takings, expenses) {
     record(key, cash(value), disallowed);
   }
   for (const x of takings) logged(x.work_date, 'income', x.gross_takings);
-  for (const x of expenses)
+  for (const x of expenses) {
+    const key = vehicle.isMileageClaim(x) ? 'mileage' : x.category;
+    if (key === 'mileage' && method === 'mileage') continue;
     logged(
       x.expense_date,
-      x.category,
+      key,
       x.actual_cost_amount ?? x.amount,
-      x.tax_treatment === 'non_allowable',
+      x.tax_treatment === 'non_allowable' || x.tax_treatment === 'normally_not_allowable',
     );
+  }
   for (const [key, periods] of overrides)
     for (const [month, n] of periods) {
       record(key, n, false, true);
